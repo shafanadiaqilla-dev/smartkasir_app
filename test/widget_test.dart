@@ -4,6 +4,7 @@ import 'package:smartkasir_app/models/karyawan.dart';
 import 'package:smartkasir_app/models/pelanggan.dart';
 import 'package:smartkasir_app/models/cart_item.dart';
 import 'package:smartkasir_app/models/transaksi.dart';
+import 'package:smartkasir_app/helpers/thermal_receipt_helper.dart';
 
 void main() {
   group('Pengujian Model dan Validasi SmartKasir P11', () {
@@ -262,6 +263,68 @@ void main() {
       final detailHasil = DetailTransaksi.fromMap(mapDetail);
       expect(detailHasil.namaProduk, 'Kopi Susu Gula Aren');
       expect(detailHasil.subtotal, 54000.0);
+    });
+  });
+
+  group('Pengujian Model dan Validasi SmartKasir P15', () {
+    test('Verifikasi Generator Struk Thermal 58mm (32 Kolom Monospace)', () {
+      const trx = Transaksi(
+        id: 1,
+        nomorFaktur: 'INV-20261203-001',
+        tanggalTransaksi: '2026-12-03T14:30:00',
+        idKaryawan: 1,
+        totalItem: 2,
+        totalBelanja: 36000,
+        nominalBayar: 50000,
+        nominalKembali: 14000,
+        metodePembayaran: 'TUNAI',
+        namaKaryawan: 'Ahmad Kasir',
+        namaPelanggan: 'Budi Santoso',
+      );
+      const details = [
+        DetailTransaksi(
+          idTransaksi: 1,
+          idProduk: 1,
+          namaProduk: 'Kopi Susu Gula Aren',
+          hargaSatuan: 18000,
+          jumlahQty: 2,
+          subtotal: 36000,
+        ),
+      ];
+      final teks = ThermalReceiptHelper.generateThermalText58mm(
+        transaksi: trx,
+        details: details,
+        profilToko: {
+          'nama_toko': 'SmartKasir Poliban',
+          'alamat_toko': 'Banjarmasin',
+          'no_wa': '081234567890',
+          'footer_struk': 'Terima Kasih!',
+        },
+      );
+
+      expect(teks.contains('SMARTKASIR POLIBAN'), isTrue);
+      expect(teks.contains('INV-20261203-001'), isTrue);
+      expect(teks.contains('Kopi Susu Gula Aren'), isTrue);
+      expect(teks.contains('*** LUNAS & SAH ***'), isTrue);
+    });
+
+    test('Verifikasi Generator Laporan CSV Penjualan', () {
+      const trx = Transaksi(
+        id: 1,
+        nomorFaktur: 'INV-20261203-001',
+        tanggalTransaksi: '2026-12-03T14:30:00',
+        idKaryawan: 1,
+        totalItem: 2,
+        totalBelanja: 36000,
+        nominalBayar: 50000,
+        nominalKembali: 14000,
+        metodePembayaran: 'TUNAI',
+        namaKaryawan: 'Ahmad Kasir',
+        namaPelanggan: 'Umum',
+      );
+      final csv = ThermalReceiptHelper.generateCsvReport([trx]);
+      expect(csv.contains('Nomor Faktur,Tanggal Transaksi'), isTrue);
+      expect(csv.contains('INV-20261203-001,2026-12-03T14:30:00,Ahmad Kasir,Umum,TUNAI,2,36000,50000,14000'), isTrue);
     });
   });
 }

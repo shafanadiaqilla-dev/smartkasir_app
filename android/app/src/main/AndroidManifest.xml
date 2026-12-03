@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Izin Akses Kamera untuk Foto Produk (Minggu 15) -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- Izin Akses Lokasi GPS untuk Geolocation Alamat Pelanggan (Minggu 13) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
