@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartkasir_app/models/produk.dart';
 import 'package:smartkasir_app/models/karyawan.dart';
 import 'package:smartkasir_app/models/pelanggan.dart';
+import 'package:smartkasir_app/models/cart_item.dart';
+import 'package:smartkasir_app/models/transaksi.dart';
 
 void main() {
   group('Pengujian Model dan Validasi SmartKasir P11', () {
@@ -184,6 +186,82 @@ void main() {
 
       expect(formatSubtitle(3), '3 Member Pelanggan Terdaftar');
       expect(formatSubtitle(0), '0 Member Pelanggan Terdaftar');
+    });
+  });
+
+  group('Pengujian Model dan Validasi SmartKasir P14', () {
+    test('Verifikasi CartItem: Subtotal & Boundary Validasi Stok Fisik', () {
+      const produk = Produk(
+        id: 1,
+        kodeProduk: 'PRD-001',
+        nama: 'Kopi Susu Gula Aren',
+        kategori: 'Minuman',
+        hargaBeli: 10000,
+        hargaJual: 18000,
+        stok: 2,
+        gambarUrl: 'https://example.com/kopi.jpg',
+      );
+
+      final cartItem = CartItem(produk: produk);
+      expect(cartItem.kuantiti, 1);
+      expect(cartItem.subtotal, 18000.0);
+
+      // Tambah kuantiti ke 2 (masih dalam batas stok 2)
+      expect(cartItem.tambahKuantiti(), isTrue);
+      expect(cartItem.kuantiti, 2);
+      expect(cartItem.subtotal, 36000.0);
+
+      // Coba tambah kuantiti ke 3 (melebihi stok 2 -> harus ditolak)
+      expect(cartItem.tambahKuantiti(), isFalse);
+      expect(cartItem.kuantiti, 2);
+
+      // Kurangi kuantiti ke 1
+      expect(cartItem.kurangiKuantiti(), isTrue);
+      expect(cartItem.kuantiti, 1);
+      // Kurangi lagi di bawah 1 -> harus ditolak
+      expect(cartItem.kurangiKuantiti(), isFalse);
+    });
+
+    test('Verifikasi Serialisasi toMap & fromMap Transaksi dan DetailTransaksi', () {
+      const trx = Transaksi(
+        id: 10,
+        nomorFaktur: 'INV-20261203-001',
+        tanggalTransaksi: '2026-12-03T14:00:00',
+        idKaryawan: 1,
+        idPelanggan: 2,
+        totalItem: 3,
+        totalBelanja: 54000,
+        nominalBayar: 100000,
+        nominalKembali: 46000,
+        metodePembayaran: 'TUNAI',
+      );
+
+      final mapTrx = trx.toMap();
+      expect(mapTrx['nomor_faktur'], 'INV-20261203-001');
+      expect(mapTrx['total_belanja'], 54000.0);
+      expect(mapTrx['nominal_kembali'], 46000.0);
+
+      final trxHasil = Transaksi.fromMap(mapTrx);
+      expect(trxHasil.nomorFaktur, trx.nomorFaktur);
+      expect(trxHasil.metodePembayaran, 'TUNAI');
+
+      const detail = DetailTransaksi(
+        id: 1,
+        idTransaksi: 10,
+        idProduk: 1,
+        namaProduk: 'Kopi Susu Gula Aren',
+        hargaSatuan: 18000,
+        jumlahQty: 3,
+        subtotal: 54000,
+      );
+
+      final mapDetail = detail.toMap();
+      expect(mapDetail['id_transaksi'], 10);
+      expect(mapDetail['jumlah_qty'], 3);
+
+      final detailHasil = DetailTransaksi.fromMap(mapDetail);
+      expect(detailHasil.namaProduk, 'Kopi Susu Gula Aren');
+      expect(detailHasil.subtotal, 54000.0);
     });
   });
 }

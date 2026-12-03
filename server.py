@@ -13,10 +13,19 @@ class SmartKasirHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
 
+    def do_GET(self):
+        # Penanganan otomatis jika pengguna tidak sengaja mengetik /: di akhir URL
+        if self.path.startswith('/:'):
+            self.path = '/' + self.path[2:]
+            if self.path == '':
+                self.path = '/'
+        return super().do_GET()
+
     def guess_type(self, path):
-        if path.endswith('.wasm'):
+        clean_path = path.split('?')[0].split('#')[0]
+        if clean_path.endswith('.wasm'):
             return 'application/wasm'
-        if path.endswith('.js'):
+        if clean_path.endswith('.js'):
             return 'application/javascript'
         return super().guess_type(path)
 
@@ -28,11 +37,11 @@ class SmartKasirHandler(http.server.SimpleHTTPRequestHandler):
 def open_browser_delayed(url):
     # Tunggu 1 detik agar socket server benar-benar siap menerima koneksi
     time.sleep(1.0)
-    print(f"Membuka browser otomatis ke: {url}")
+    print(f"[INFO] Membuka Google Chrome otomatis ke: {url}")
     try:
         webbrowser.open(url)
     except Exception as e:
-        print(f"Gagal membuka browser otomatis: {e}")
+        print(f"[INFO] Gagal membuka browser otomatis: {e}")
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -59,14 +68,17 @@ if __name__ == "__main__":
         sys.exit(1)
 
     url = f"http://localhost:{selected_port}"
-    print("=" * 55)
+    print("=" * 60)
     print("  🚀 SmartKasir Web Server Berhasil Berjalan!")
     print(f"  🌐 Alamat Server: {url}")
-    print("=" * 55)
+    print("=" * 60)
     print("  PENTING:")
-    print("  JANGAN TUTUP jendela ini selama Anda menggunakan aplikasi.")
-    print("  Tekan Ctrl+C untuk menghentikan server.")
-    print("=" * 55)
+    print("  1. JANGAN TUTUP jendela Command Prompt ini selama Anda")
+    print("     sedang membuka aplikasi SmartKasir di browser!")
+    print("  2. Jika browser tertutup, buka kembali alamat:")
+    print(f"     {url}")
+    print("  3. Tekan Ctrl+C pada jendela ini untuk menghentikan server.")
+    print("=" * 60)
     sys.stdout.flush()
 
     # Buka browser otomatis setelah server sudah listening
